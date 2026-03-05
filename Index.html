@@ -140,15 +140,15 @@
             width: 100%;
             height: 100%;
             border: none;
-            background: white; /* ou a cor de fundo do site destino */
+            background: white;
         }
 
-        /* Fallback caso o iframe não possa ser carregado (ex: X-Frame-Options) */
+        /* Mensagem de fallback (caso o iframe não carregue) */
         .fallback {
             display: none;
-            color: #999;
             margin-top: 2rem;
             font-size: 0.9rem;
+            color: #999;
         }
 
         .fallback a {
@@ -156,10 +156,33 @@
             text-decoration: none;
             border-bottom: 1px solid #444;
         }
+
+        .fallback a:hover {
+            color: #fff;
+        }
+
+        /* Botão de redirecionamento manual (opcional) */
+        .redirect-btn {
+            display: inline-block;
+            margin-top: 1.5rem;
+            padding: 0.6rem 1.5rem;
+            background: transparent;
+            border: 1px solid #444;
+            color: #e5e5e5;
+            text-decoration: none;
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+            transition: all 0.3s;
+        }
+
+        .redirect-btn:hover {
+            border-color: #c0c0c0;
+            background: rgba(255,255,255,0.05);
+        }
     </style>
 </head>
 <body>
-    <!-- Loader centralizado (aparece primeiro) -->
+    <!-- Loader centralizado -->
     <div class="container" id="loader-container">
         <div class="logo">
             <svg viewBox="0 0 24 24" width="60" height="60">
@@ -177,15 +200,25 @@
         </h1>
 
         <div class="sub">AGUARDE UM INSTANTE</div>
+
+        <!-- Área de fallback (aparece se o iframe falhar) -->
         <div class="fallback" id="fallback">
-            Se o conteúdo não carregar automaticamente, 
-            <a href="https://script.google.com/macros/s/AKfycbzybzeHhsVpXoz6TFr4zm9b6fnlcpuiSM_6DF-bZImlOdDXsEOLHDydQ5zUeU6X5Rs_qQ/exec" target="_blank">clique aqui</a>.
+            <p>O conteúdo não pôde ser carregado automaticamente devido às configurações de segurança do navegador.</p>
+            <a href="https://script.google.com/macros/s/AKfycbzybzeHhsVpXoz6TFr4zm9b6fnlcpuiSM_6DF-bZImlOdDXsEOLHDydQ5zUeU6X5Rs_qQ/exec" 
+               target="_blank" 
+               class="redirect-btn">
+               ABRIR DIRETAMENTE
+            </a>
         </div>
     </div>
 
     <!-- Container do iframe (invisível até carregar) -->
     <div id="iframe-container">
-        <iframe id="content-iframe" src="https://script.google.com/macros/s/AKfycbzybzeHhsVpXoz6TFr4zm9b6fnlcpuiSM_6DF-bZImlOdDXsEOLHDydQ5zUeU6X5Rs_qQ/exec"></iframe>
+        <iframe id="content-iframe" 
+                src="https://script.google.com/macros/s/AKfycbzybzeHhsVpXoz6TFr4zm9b6fnlcpuiSM_6DF-bZImlOdDXsEOLHDydQ5zUeU6X5Rs_qQ/exec"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation"
+                allow="geolocation; microphone; camera; fullscreen">
+        </iframe>
     </div>
 
     <script>
@@ -195,37 +228,48 @@
             const iframe = document.getElementById('content-iframe');
             const fallback = document.getElementById('fallback');
 
-            // Mostra o iframe assim que ele terminar de carregar
+            // Timeout de segurança: se após 15 segundos o iframe não tiver carregado, mostra fallback
+            const timeout = setTimeout(() => {
+                if (!iframeContainer.classList.contains('show')) {
+                    fallback.style.display = 'block';
+                }
+            }, 15000);
+
+            // Quando o iframe carregar com sucesso
             iframe.addEventListener('load', function() {
-                // Pequeno atraso para garantir que o conteúdo esteja visível
+                clearTimeout(timeout); // cancela o timeout
+
+                // Pequeno atraso para garantir que o conteúdo esteja visualmente pronto
                 setTimeout(() => {
                     loader.style.opacity = '0';
                     iframeContainer.classList.add('show');
-                    // Após a transição, esconde completamente o loader (opcional)
+
+                    // Remove completamente o loader após a transição
                     setTimeout(() => {
                         loader.style.display = 'none';
                     }, 500);
                 }, 300);
             });
 
-            // Tratamento de erro: se o iframe não carregar (ex: bloqueado), mostra fallback
+            // Tratamento de erro (se o iframe não carregar)
             iframe.addEventListener('error', function() {
+                clearTimeout(timeout);
                 fallback.style.display = 'block';
             });
 
-            // Alguns navegadores não disparam 'error' para iframe, então podemos usar um timeout
-            // como fallback: se após 10 segundos o iframe não tiver carregado, exibe mensagem
-            let timeout = setTimeout(() => {
-                if (!iframeContainer.classList.contains('show')) {
-                    fallback.style.display = 'block';
-                }
-            }, 10000);
-
-            // Cancela o timeout se carregar
-            iframe.addEventListener('load', function() {
-                clearTimeout(timeout);
-            });
+            // Alguns navegadores podem não disparar 'error' para iframe, então mantemos o timeout
+            // Além disso, podemos detectar se o iframe está em branco (conteúdo bloqueado)
+            // Isso é mais avançado, mas o timeout já resolve a maioria dos casos.
         })();
     </script>
+
+    <!-- Pequeno aviso para dispositivos que bloqueiam iframes por padrão (ex: iOS) -->
+    <noscript>
+        <div style="position:fixed; top:0; left:0; width:100%; padding:1rem; background:#222; color:#fff; text-align:center; z-index:9999;">
+            Seu navegador está com JavaScript desabilitado. 
+            <a href="https://script.google.com/macros/s/AKfycbzybzeHhsVpXoz6TFr4zm9b6fnlcpuiSM_6DF-bZImlOdDXsEOLHDydQ5zUeU6X5Rs_qQ/exec" 
+               style="color:#ff0;">Clique aqui para acessar o conteúdo</a>.
+        </div>
+    </noscript>
 </body>
 </html>
